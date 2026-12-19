@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KÜRESEL FUTBOL ATLASI — Servan Kadir BAL Özel Sürümü</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07110d;
+      --panel: #0e1f18;
+      --panel-2: #132920;
+      --border: #204234;
+      --green: #0f9d58;
+      --green-bright: #16c772;
+      --red: #d9252a;
+      --gold: #f5b700;
+      --text: #f3f7f4;
+      --muted: #9eb3a8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(15, 157, 88, 0.16), transparent 38%),
+        radial-gradient(circle at 88% 8%, rgba(217, 37, 42, 0.14), transparent 36%),
+        radial-gradient(circle at 50% 100%, rgba(245, 183, 0, 0.08), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    h1, h2, h3, .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+    .card-panel {
+      background: rgba(14, 31, 24, 0.88);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .stripe-top {
+      height: 4px;
+      background: linear-gradient(90deg, var(--green) 0%, var(--green) 42%, var(--gold) 42%, var(--gold) 58%, var(--red) 58%, var(--red) 100%);
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(15, 157, 88, 0.28), rgba(217, 37, 42, 0.20));
+      border-color: var(--gold);
+      color: #fff;
+    }
+    .continent-btn.active {
+      background: var(--green);
+      color: #04110b;
+      border-color: var(--green-bright);
+    }
+    #map-container svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: radial-gradient(circle at 50% 50%, #0d241c 0%, #06100c 100%);
+      border-radius: 16px;
+    }
+    .country-land {
+      fill: #18352a;
+      stroke: #295443;
+      stroke-width: 0.6;
+      transition: fill 0.18s ease;
+    }
+    .country-land:hover { fill: #224b3b; }
+    .map-pin { cursor: pointer; transition: transform 0.18s ease; }
+    .map-pin:hover .pin-core { r: 7; }
+    .pin-pulse {
+      animation: pulseRing 2.2s infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.9); opacity: 0.85; }
+      70% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    /* 3D Flip Card */
+    .flip-scene { perspective: 1000px; }
+    .flip-card {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .flip-card.is-flipped { transform: rotateY(180deg); }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+    }
+    .flip-back { transform: rotateY(180deg); }
+    /* Logo */
+    .brand-logo-img {
+      object-fit: contain;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55));
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { height: 8px; width: 8px; }
+    ::-webkit-scrollbar-track { background: #0a1812; }
+    ::-webkit-scrollbar-thumb { background: #254d3d; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="stripe-top"></div>
+
+  <!-- Karşılama Ekranı (Splash) -->
+  <div id="welcome-overlay" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: radial-gradient(circle at 50% 35%, rgba(15,157,88,0.22), rgba(7,17,13,0.97) 68%);">
+    <div class="card-panel max-w-lg w-full rounded-3xl p-7 text-center shadow-2xl border border-emerald-500/30">
+      <div class="flex justify-center mb-4">
+        <img src="./logo.png" alt="Logo" class="app-logo brand-logo-img w-32 h-36" />
+      </div>
+      <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wide bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 mb-3">
+        ★ Servan Kadir BAL İçin Özel Tasarlandı
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-2">
+        Küresel Futbol Atlası
+      </h1>
+      <p class="text-sm text-[var(--muted)] leading-relaxed mb-6">
+        Gerçek dünya haritası üzerinde 40+ futbol ülkesini keşfet, 1863’ten günümüze futbol tarihini sesli dinle, görsel quizde rekor kır ve efsane kartları topla.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button onclick="startApp(true)" class="px-6 py-3 rounded-xl font-bold text-sm text-[#04110b] bg-[var(--gold)] hover:brightness-110 transition shadow-lg">
+          Başla & Sesli Karşıla
+        </button>
+        <button onclick="startApp(false)" class="px-6 py-3 rounded-xl font-semibold text-sm text-white bg-white/10 hover:bg-white/15 border border-white/15 transition">
+          Sessiz Devam Et
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Üst Menü (Header) -->
+  <header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[#07110d]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="./logo.png" alt="Logo" class="app-logo brand-logo-img w-10 h-11" />
+        <div>
+          <div class="font-display font-bold text-base sm:text-lg leading-none text-white flex items-center gap-2">
+            KÜRESEL FUTBOL ATLASI
+          </div>
+          <div class="text-[11px] text-[var(--gold)] font-medium mt-0.5">
+            Servan Kadir BAL Özel Sürümü
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1.5">
+        <button data-tab="atlas" onclick="switchTab('atlas')" class="nav-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-transparent hover:border-[var(--border)] transition">
+          🌍 Dünya Atlası
+        </button>
+        <button data-tab="quiz" onclick="switchTab('quiz')" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-transparent hover:border-[var(--border)] transition">
+          🎯 Görsel Quiz
+        </button>
+        <button data-tab="timeline" onclick="switchTab('timeline')" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-transparent hover:border-[var(--border)] transition">
+          ⏳ Zaman Tüneli
+        </button>
+        <button data-tab="album" onclick="switchTab('album')" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-transparent hover:border-[var(--border)] transition">
+          🃏 Kart Albümü
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <div class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs font-bold text-emerald-300">
+          ⚡ <span id="stat-xp">0</span> XP
+        </div>
+        <button onclick="toggleSpeech()" id="btn-voice-toggle" title="Seslendirme Aç/Kapat" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-[var(--border)] text-xs font-semibold">
+          🔊 Ses Açık
+        </button>
+        <button onclick="openSettings()" title="Ayarlar" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-[var(--border)] text-xs font-semibold">
+          ⚙️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- 1. DÜNYA ATLASI -->
+    <section id="tab-atlas" class="space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Gerçek Dünya Futbol Haritası</h2>
+          <p class="text-sm text-[var(--muted)]">Kıtayı filtrele, ülke pinine tıkla ve gerçek futbol tarihini keşfet (+10 XP).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="country-search" oninput="renderCountryGrid()" type="text" placeholder="Ülke, şehir veya kulüp ara..." class="px-3.5 py-2 rounded-xl text-sm bg-[#0b1b15] border border-[var(--border)] text-white placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--gold)] w-56" />
+          <div class="flex flex-wrap gap-1.5" id="continent-filters">
+            <button data-cont="Tümü" onclick="setContinent('Tümü')" class="continent-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)]">Tümü</button>
+            <button data-cont="Avrupa" onclick="setContinent('Avrupa')" class="continent-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)]">Avrupa</button>
+            <button data-cont="Güney Amerika" onclick="setContinent('Güney Amerika')" class="continent-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)]">G. Amerika</button>
+            <button data-cont="Kuzey Amerika" onclick="setContinent('Kuzey Amerika')" class="continent-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)]">K. Amerika</button>
+            <button data-cont="Afrika" onclick="setContinent('Afrika')" class="continent-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)]">Afrika</button>
+            <button data-cont="Asya" onclick="setContinent('Asya')" class="continent-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)]">Asya</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <!-- Harita -->
+        <div class="xl:col-span-2 card-panel rounded-2xl p-3">
+          <div class="flex items-center justify-between px-2 pb-2 text-xs text-[var(--muted)]">
+            <span>İnteraktif Dünya Haritası (D3.js + TopoJSON)</span>
+            <span id="discovered-counter" class="text-emerald-300 font-semibold">0 / 40 Ülke Keşfedildi</span>
+          </div>
+          <div id="map-container" class="relative overflow-hidden rounded-xl border border-[var(--border)]">
+            <div id="map-loading" class="p-10 text-center text-sm text-[var(--muted)]">Dünya haritası yükleniyor...</div>
+          </div>
+        </div>
+
+        <!-- Seçili Ülke Kartı -->
+        <div class="card-panel rounded-2xl p-5 flex flex-col justify-between" id="country-detail-card">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <div class="text-xs font-semibold text-[var(--gold)] uppercase tracking-wider" id="cd-continent">Kıta</div>
+                <h3 class="text-2xl font-bold text-white mt-0.5" id="cd-name">Ülke Seç</h3>
+              </div>
+              <span id="cd-flag" class="text-4xl">🌍</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 my-4 text-xs">
+              <div class="rounded-xl p-3 bg-white/5 border border-white/10">
+                <div class="text-[var(--muted)]">Başkent / Merkez</div>
+                <div class="font-bold text-white mt-0.5" id="cd-city">-</div>
+              </div>
+              <div class="rounded-xl p-3 bg-white/5 border border-white/10">
+                <div class="text-[var(--muted)]">Dünya Kupası</div>
+                <div class="font-bold text-[var(--gold)] mt-0.5" id="cd-titles">-</div>
+              </div>
+            </div>
+            <div class="rounded-xl p-3 bg-emerald-500/10 border border-emerald-400/25 mb-3">
+              <div class="text-[11px] font-semibold text-emerald-300 uppercase">İkonik Stadyum</div>
+              <div class="text-sm font-bold text-white mt-0.5" id="cd-stadium">-</div>
+            </div>
+            <div class="mb-3">
+              <div class="text-[11px] font-semibold text-[var(--muted)] uppercase mb-1.5">Önemli Kulüpler (Kuruluş Yılı)</div>
+              <div id="cd-clubs" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <p id="cd-fact" class="text-sm text-[#d4e2da] leading-relaxed"></p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-[var(--border)] flex gap-2">
+            <button onclick="speakSelectedCountry()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[var(--green)] text-[#04110b] hover:brightness-110 transition">
+              🔊 Sesli Dinle
+            </button>
+            <button onclick="stopSpeech()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/10 transition">
+              ⏹ Durdur
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ülke Listesi -->
+      <div class="card-panel rounded-2xl p-4">
+        <div class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-3">Ülkelere Hızlı Erişim</div>
+        <div id="country-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- 2. GÖRSEL QUIZ ARENASI -->
+    <section id="tab-quiz" class="hidden max-w-3xl mx-auto">
+      <div class="card-panel rounded-3xl p-6 sm:p-8">
+        <!-- Başlangıç Ekranı -->
+        <div id="quiz-start" class="text-center py-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/15 border border-red-400/30 text-red-300 text-xs font-bold mb-3">
+            🎯 20 Gerçek Futbol & Tarih Sorusu
+          </div>
+          <h2 class="text-3xl font-bold text-white mb-2">Görsel Quiz Arenası</h2>
+          <p class="text-sm text-[var(--muted)] max-w-md mx-auto mb-6">
+            60 saniye içinde ne kadar çok gerçek dünya futbolu sorusu bilirsen o kadar çok XP ve seri kazanırsın. Süre bitince veya tüm soruları tamamladığında sonuçların anında gösterilir.
+          </p>
+          <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-6 text-xs">
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <div class="font-bold text-lg text-[var(--gold)]">60 sn</div>
+              <div class="text-[var(--muted)]">Süre</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <div class="font-bold text-lg text-emerald-300">+15 XP</div>
+              <div class="text-[var(--muted)]">Doğru Başına</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <div class="font-bold text-lg text-red-300">2 Joker</div>
+              <div class="text-[var(--muted)]">VAR & +10 sn</div>
+            </div>
+          </div>
+          <button onclick="startQuiz()" class="px-8 py-3.5 rounded-xl font-bold text-sm bg-[var(--gold)] text-[#04110b] hover:brightness-110 transition shadow-lg">
+            Quizi Başlat
+          </button>
+        </div>
+
+        <!-- Aktif Soru Ekranı -->
+        <div id="quiz-active" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <span class="px-3 py-1.5 rounded-lg bg-white/10 text-white" id="quiz-progress">Soru 1 / 20</span>
+              <span class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300" id="quiz-score-live">Doğru: 0</span>
+              <span class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300" id="quiz-streak-live">Seri: 0</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1.5 rounded-lg bg-red-500/20 border border-red-400/30 text-red-300 font-bold text-sm" id="quiz-timer">60s</span>
+              <button onclick="endQuiz()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/15">
+                Bitir & Sonuçları Gör
+              </button>
+            </div>
+          </div>
+
+          <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+            <div id="quiz-timer-bar" class="h-full bg-gradient-to-r from-[var(--green)] via-[var(--gold)] to-[var(--red)] transition-all duration-1000" style="width: 100%"></div>
+          </div>
+
+          <div class="rounded-2xl p-5 bg-[#091611] border border-[var(--border)]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--gold)]" id="quiz-category">Kategori</span>
+              <button onclick="speakCurrentQuestion()" class="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15">🔊 Dinle</button>
+            </div>
+            <div class="text-3xl mb-2" id="quiz-visual">⚽</div>
+            <h3 class="text-xl font-bold text-white leading-snug" id="quiz-question">Soru yükleniyor...</h3>
+          </div>
+
+          <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <div id="quiz-feedback" class="hidden rounded-xl p-3.5 text-sm font-medium border"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+            <div class="flex gap-2">
+              <button id="btn-joker-var" onclick="useJokerVAR()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 hover:bg-indigo-500/30">
+                📺 VAR (2 Şık Ele)
+              </button>
+              <button id="btn-joker-time" onclick="useJokerTime()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30 hover:bg-amber-500/30">
+                ⏱️ +10 Sn Uzatma
+              </button>
+            </div>
+            <button id="btn-next-q" onclick="nextQuestion()" class="hidden px-5 py-2 rounded-xl text-xs font-bold bg-[var(--green)] text-[#04110b] hover:brightness-110">
+              Sonraki Soru →
+            </button>
+          </div>
+        </div>
+
+        <!-- Quiz Sonuç Ekranı -->
+        <div id="quiz-results" class="hidden text-center py-4 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+            🏆 Quiz Tamamlandı!
+          </div>
+          <h2 class="text-3xl font-bold text-white" id="res-title">Tebrikler Servan Kadir BAL!</h2>
+          <p class="text-sm text-[var(--muted)]" id="res-subtitle">Performans özetin aşağıda:</p>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="rounded-2xl p-4 bg-emerald-500/15 border border-emerald-400/30">
+              <div class="text-3xl font-bold text-emerald-300" id="res-correct">0</div>
+              <div class="text-xs text-[var(--muted)] mt-1">Doğru</div>
+            </div>
+            <div class="rounded-2xl p-4 bg-red-500/15 border border-red-400/30">
+              <div class="text-3xl font-bold text-red-300" id="res-wrong">0</div>
+              <div class="text-xs text-[var(--muted)] mt-1">Yanlış</div>
+            </div>
+            <div class="rounded-2xl p-4 bg-amber-500/15 border border-amber-400/30">
+              <div class="text-3xl font-bold text-[var(--gold)]" id="res-accuracy">0%</div>
+              <div class="text-xs text-[var(--muted)] mt-1">Başarı Oranı</div>
+            </div>
+            <div class="rounded-2xl p-4 bg-white/10 border border-white/15">
+              <div class="text-3xl font-bold text-white" id="res-xp">+0</div>
+              <div class="text-xs text-[var(--muted)] mt-1">Kazanılan XP</div>
+            </div>
+          </div>
+
+          <div class="text-left rounded-2xl p-4 bg-[#091611] border border-[var(--border)] max-h-60 overflow-y-auto">
+            <div class="text-xs font-bold uppercase text-[var(--gold)] mb-2.5">Cevap Özeti</div>
+            <div id="res-history" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3 pt-2">
+            <button onclick="startQuiz()" class="px-6 py-3 rounded-xl font-bold text-sm bg-[var(--gold)] text-[#04110b] hover:brightness-110 transition">
+              🔄 Tekrar Oyna
+            </button>
+            <button onclick="switchTab('atlas')" class="px-6 py-3 rounded-xl font-semibold text-sm bg-white/10 hover:bg-white/15 border border-white/15 transition">
+              🌍 Dünya Atlasına Dön
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ZAMAN TÜNELİ -->
+    <section id="tab-timeline" class="hidden space-y-5">
+      <div>
+        <h2 class="text-2xl font-bold text-white">Futbol Tarihi Zaman Tüneli (1863 → Günümüz)</h2>
+        <p class="text-sm text-[var(--muted)]">Sağa kaydırarak dünya futbolunun gerçek dönüm noktalarını incele ve sesli dinle.</p>
+      </div>
+      <div class="overflow-x-auto pb-4">
+        <div id="timeline-track" class="flex gap-4 min-w-max"></div>
+      </div>
+    </section>
+
+    <!-- 4. KART ALBÜMÜ -->
+    <section id="tab-album" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-white">3D Efsane Kart Albümü</h2>
+          <p class="text-sm text-[var(--muted)]">Kartlara tıklayıp çevir! 50 XP harcayarak kilitli bir efsane kart açabilirsin.</p>
+        </div>
+        <button onclick="unlockRandomCard()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--gold)] text-[#04110b] hover:brightness-110 transition shadow">
+          🎁 Paket Aç (50 XP)
+        </button>
+      </div>
+      <div id="album-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Alt Bilgi -->
+  <footer class="border-t border-[var(--border)] mt-10 py-6 bg-[#060f0b]">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)]">
+      <div class="flex items-center gap-3">
+        <img src="./logo.png" alt="Logo" class="app-logo brand-logo-img w-9 h-10" />
+        <span><strong class="text-white">Servan Kadir BAL</strong> için özel tasarlanmıştır • Küresel Futbol Atlası</span>
+      </div>
+      <div>Tüm futbol tarihi bilgileri gerçek verilere dayanmaktadır.</div>
+    </div>
+  </footer>
+
+  <!-- Ayarlar Modalı -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="card-panel rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-white">Ayarlar</h3>
+        <button onclick="closeSettings()" class="text-sm px-2.5 py-1 rounded-lg bg-white/10">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-[var(--muted)] mb-1">Seslendirme Hızı: <span id="rate-val">1.0x</span></label>
+          <input type="range" min="0.8" max="1.3" step="0.1" value="1.0" oninput="setSpeechRate(this.value)" class="w-full accent-emerald-500" />
+        </div>
+        <div class="pt-2 border-t border-[var(--border)]">
+          <label class="block text-xs text-[var(--muted)] mb-1.5">Özel Logo Yükle (İsteğe Bağlı)</label>
+          <input type="file" accept="image/*" onchange="uploadCustomLogo(event)" class="text-xs text-[var(--muted)] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-500/20 file:text-emerald-200 file:font-semibold" />
+        </div>
+        <div class="pt-2 border-t border-[var(--border)]">
+          <button onclick="resetProgress()" class="w-full py-2 rounded-xl text-xs font-bold bg-red-500/20 text-red-300 border border-red-400/30 hover:bg-red-500/30">
+            İlerlemeyi Sıfırla
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ===================== KALICI DURUM (STORAGE) =====================
+const STORAGE_KEY = 'kuresel_futbol_atlasi_skb_v1';
+let appState = {
+  xp: 0,
+  discovered: [],
+  unlockedCards: ['c1', 'c2', 'c3', 'c4'],
+  voiceEnabled: true,
+  speechRate: 1.0,
+  customLogo: null
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      appState = Object.assign({}, appState, parsed);
+    }
+  } catch (e) {
+    console.warn('loadState error:', e);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) {
+    console.warn('saveState error:', e);
+  }
+}
+
+function updateStatsUI() {
+  document.getElementById('stat-xp').textContent = appState.xp;
+  document.getElementById('discovered-counter').textContent =
+    `${appState.discovered.length} / ${COUNTRIES.length} Ülke Keşfedildi`;
+  document.getElementById('btn-voice-toggle').textContent =
+    appState.voiceEnabled ? '🔊 Ses Açık' : '🔇 Ses Kapalı';
+}
+
+function applyLogoSrc(src) {
+  document.querySelectorAll('.app-logo').forEach(img => {
+    img.src = src;
+  });
+}
+
+function uploadCustomLogo(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    appState.customLogo = reader.result;
+    saveState();
+    applyLogoSrc(reader.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ===================== SESLENDİRME (TR KADIN SESİ ÖNCELİKLİ) =====================
+let preferredVoice = null;
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  const voices = window.speechSynthesis.getVoices();
+  const trVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('tr'));
+  preferredVoice =
+    trVoices.find(v => /yelda|filiz|eda|seda|selin|female|kadın|woman|emel/i.test(v.name)) ||
+    trVoices[0] ||
+    voices[0] ||
+    null;
+}
+if ('speechSynthesis' in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function speakText(text) {
+  if (!appState.voiceEnabled || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'tr-TR';
+    u.rate = appState.speechRate || 1.0;
+    u.pitch = 1.08;
+    if (preferredVoice) u.voice = preferredVoice;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function stopSpeech() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+function toggleSpeech() {
+  appState.voiceEnabled = !appState.voiceEnabled;
+  if (!appState.voiceEnabled) stopSpeech();
+  saveState();
+  updateStatsUI();
+}
+
+function setSpeechRate(val) {
+  appState.speechRate = parseFloat(val);
+  document.getElementById('rate-val').textContent = val + 'x';
+  saveState();
+}
+
+// ===================== GERÇEK ÜLKE VERİLERİ (40 ÜLKE) =====================
+const COUNTRIES = [
+  { id:'TR', name:'Türkiye', flag:'🇹🇷', continent:'Avrupa', coords:[35.2, 39.0], city:'İstanbul / Ankara', titles:'3.’lük (2002)', stadium:'Atatürk Olimpiyat Stadyumu', clubs:['Beşiktaş (1903)','Galatasaray (1905)','Fenerbahçe (1907)','Trabzonspor (1967)','Amed SK (1990)'], fact:'Türkiye, 2002 Dünya Kupası’nda üçüncü oldu ve Hakan Şükür 11. saniyede turnuva tarihinin en hızlı golünü attı.' },
+  { id:'BR', name:'Brezilya', flag:'🇧🇷', continent:'Güney Amerika', coords:[-51.9, -14.2], city:'Rio de Janeiro / São Paulo', titles:'5 Kez (1958, 62, 70, 94, 2002)', stadium:'Maracanã Stadyumu', clubs:['Flamengo (1895)','Palmeiras (1914)','São Paulo (1930)','Santos (1912)'], fact:'Brezilya, tüm Dünya Kupası turnuvalarına katılan tek ülkedir ve 5 şampiyonlukla rekor sahibidir.' },
+  { id:'AR', name:'Arjantin', flag:'🇦🇷', continent:'Güney Amerika', coords:[-63.6, -38.4], city:'Buenos Aires', titles:'3 Kez (1978, 1986, 2022)', stadium:'La Bombonera / El Monumental', clubs:['River Plate (1901)','Boca Juniors (1905)','Racing (1903)'], fact:'Diego Maradona’nın 1986 ve Lionel Messi’nin 2022 performansları futbol tarihine damga vurdu.' },
+  { id:'DE', name:'Almanya', flag:'🇩🇪', continent:'Avrupa', coords:[10.4, 51.1], city:'Münih / Berlin', titles:'4 Kez (1954, 74, 90, 2014)', stadium:'Allianz Arena', clubs:['Bayern Münih (1900)','Borussia Dortmund (1909)','Schalke 04 (1904)'], fact:'Almanya, 2014 yarı finalinde Brezilya’yı 7-1 yenerek turnuva tarihinin en çarpıcı sonuçlarından birini aldı.' },
+  { id:'IT', name:'İtalya', flag:'🇮🇹', continent:'Avrupa', coords:[12.5, 41.8], city:'Roma / Milano', titles:'4 Kez (1934, 38, 82, 2006)', stadium:'San Siro (Giuseppe Meazza)', clubs:['Juventus (1897)','AC Milan (1899)','Inter (1908)','Roma (1927)'], fact:'İtalya, taktiksel savunma kültürü (Catenaccio) ve üst üste 1934-1938 Dünya Kupası şampiyonluklarıyla tanınır.' },
+  { id:'FR', name:'Fransa', flag:'🇫🇷', continent:'Avrupa', coords:[2.2, 46.2], city:'Paris / Marsilya', titles:'2 Kez (1998, 2018)', stadium:'Stade de France', clubs:['Marsilya (1899)','Lyon (1950)','PSG (1970)'], fact:'Dünya Kupası fikrini ortaya atan Jules Rimet ve UEFA’nın kurucu ülkeleri arasında Fransa yer alır.' },
+  { id:'GB', name:'İngiltere', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', continent:'Avrupa', coords:[-1.5, 52.8], city:'Londra / Manchester', titles:'1 Kez (1966)', stadium:'Wembley Stadyumu', clubs:['Manchester United (1878)','Arsenal (1886)','Liverpool (1892)','Chelsea (1905)'], fact:'Modern futbol kuralları 1863 yılında Londra’da kurulan İngiltere Futbol Federasyonu (FA) tarafından yazıldı.' },
+  { id:'ES', name:'İspanya', flag:'🇪🇸', continent:'Avrupa', coords:[-3.7, 40.4], city:'Madrid / Barselona', titles:'1 Kez (2010)', stadium:'Santiago Bernabéu / Camp Nou', clubs:['FC Barcelona (1899)','Real Madrid (1902)','Atlético Madrid (1903)'], fact:'İspanya, 2008-2012 arasında iki Avrupa Şampiyonası ve bir Dünya Kupası kazanarak Tiki-Taka dönemine imza attı.' },
+  { id:'UY', name:'Uruguay', flag:'🇺🇾', continent:'Güney Amerika', coords:[-55.7, -32.5], city:'Montevideo', titles:'2 Kez (1930, 1950)', stadium:'Estadio Centenario', clubs:['Peñarol (1891)','Nacional (1899)'], fact:'Uruguay, 1930’daki ilk FIFA Dünya Kupası’na ev sahipliği yaptı ve şampiyon oldu.' },
+  { id:'NL', name:'Hollanda', flag:'🇳🇱', continent:'Avrupa', coords:[5.3, 52.1], city:'Amsterdam / Rotterdam', titles:'3 Kez Final', stadium:'Johan Cruijff ArenA', clubs:['Ajax (1900)','Feyenoord (1908)','PSV (1913)'], fact:'Johan Cruijff ve Ajax, 1970’lerde her oyuncunun her pozisyonda oynadığı Total Futbol anlayışını geliştirdi.' },
+  { id:'PT', name:'Portekiz', flag:'🇵🇹', continent:'Avrupa', coords:[-8.2, 39.4], city:'Lizbon / Porto', titles:'EURO 2016 Şampiyonu', stadium:'Estádio da Luz', clubs:['FC Porto (1893)','Benfica (1904)','Sporting CP (1906)'], fact:'Portekiz, 2016’da Fransa’yı yenerek tarihindeki ilk Avrupa Şampiyonası kupasını kazandı.' },
+  { id:'HR', name:'Hırvatistan', flag:'🇭🇷', continent:'Avrupa', coords:[15.2, 45.1], city:'Zagreb', titles:'2.’lik (2018), 3.’lük (1998, 2022)', stadium:'Maksimir Stadyumu', clubs:['Dinamo Zagreb (1911)','Hajduk Split (1911)'], fact:'Yaklaşık 4 milyon nüfuslu Hırvatistan, son 25 yılda üç kez Dünya Kupası’nda madalya kazandı.' },
+  { id:'BE', name:'Belçika', flag:'🇧🇪', continent:'Avrupa', coords:[4.5, 50.5], city:'Brüksel', titles:'3.’lük (2018)', stadium:'Kral Baudouin Stadyumu', clubs:['Anderlecht (1908)','Club Brugge (1891)'], fact:'Belçika, 1920 Olimpiyat Oyunları’nda futbol altın madalyasını kazandı.' },
+  { id:'SE', name:'İsveç', flag:'🇸🇪', continent:'Avrupa', coords:[18.6, 60.1], city:'Stockholm', titles:'2.’lik (1958)', stadium:'Friends Arena', clubs:['AIK (1891)','IFK Göteborg (1904)','Malmö FF (1910)'], fact:'İsveç 1958 Dünya Kupası’na ev sahipliği yaptı ve finalde Brezilya’ya karşı oynadı.' },
+  { id:'DK', name:'Danimarka', flag:'🇩🇰', continent:'Avrupa', coords:[9.5, 56.2], city:'Kopenhag', titles:'EURO 1992 Şampiyonu', stadium:'Parken Stadyumu', clubs:['FC København (1992)','Brøndby (1964)'], fact:'Danimarka, 1992’de turnuvaya son anda davet edilmesine rağmen Avrupa Şampiyonu olarak büyük sürpriz yaptı.' },
+  { id:'NO', name:'Norveç', flag:'🇳🇴', continent:'Avrupa', coords:[8.5, 60.4], city:'Oslo', titles:'Son 16 (1998)', stadium:'Ullevaal Stadion', clubs:['Rosenborg (1917)','Molde (1911)'], fact:'Rosenborg, 1992-2004 arasında üst üste 13 Norveç lig şampiyonluğu kazandı.' },
+  { id:'PL', name:'Polonya', flag:'🇵🇱', continent:'Avrupa', coords:[19.1, 51.9], city:'Varşova', titles:'3.’lük (1974, 1982)', stadium:'Varşova Ulusal Stadyumu', clubs:['Legia Varşova (1916)','Wisła Kraków (1906)'], fact:'Polonya, 1972 Olimpiyatları’nda altın madalya ve 1974 ile 1982’de Dünya Kupası üçüncülüğü kazandı.' },
+  { id:'CH', name:'İsviçre', flag:'🇨🇭', continent:'Avrupa', coords:[8.2, 46.8], city:'Zürih / Bern', titles:'Çeyrek Final', stadium:'St. Jakob-Park', clubs:['FC Basel (1893)','Young Boys (1898)'], fact:'FIFA ve UEFA’nın genel merkezleri İsviçre’de (Zürih ve Nyon) bulunmaktadır.' },
+  { id:'AT', name:'Avusturya', flag:'🇦🇹', continent:'Avrupa', coords:[14.5, 47.5], city:'Viyana', titles:'3.’lük (1954)', stadium:'Ernst Happel Stadyumu', clubs:['Rapid Wien (1899)','Austria Wien (1911)'], fact:'1930’ların efsanevi Avusturya milli takımı "Wunderteam" (Mucize Takım) olarak anılırdı.' },
+  { id:'GR', name:'Yunanistan', flag:'🇬🇷', continent:'Avrupa', coords:[21.8, 39.0], city:'Atina', titles:'EURO 2004 Şampiyonu', stadium:'Atina Olimpiyat Stadyumu', clubs:['Panathinaikos (1908)','Olympiakos (1925)','AEK (1924)'], fact:'Yunanistan, Otto Rehhagel yönetiminde EURO 2004’ü kazanarak futbol tarihinin en büyük sürprizlerinden birini yaptı.' },
+  { id:'RU', name:'Rusya', flag:'🇷🇺', continent:'Avrupa', coords:[37.6, 55.7], city:'Moskova', titles:'4.’lük (1966 - SSCB)', stadium:'Lujniki Stadyumu', clubs:['Spartak Moskova (1922)','Zenit (1925)','CSKA Moskova (1911)'], fact:'Rusya 2018 Dünya Kupası’na ev sahipliği yaptı; Lev Yaşin hâlâ Ballon d’Or kazanan tek kalecidir.' },
+  { id:'UA', name:'Ukrayna', flag:'🇺🇦', continent:'Avrupa', coords:[31.1, 48.3], city:'Kiev', titles:'Çeyrek Final (2006)', stadium:'Olimpiyskiy Stadyumu', clubs:['Dinamo Kiev (1927)','Şahtar Donetsk (1936)'], fact:'Dinamo Kiev efsanesi Andriy Shevchenko, 2004 yılında Ballon d’Or ödülünü kazandı.' },
+  { id:'CZ', name:'Çekya', flag:'🇨🇿', continent:'Avrupa', coords:[15.5, 49.8], city:'Prag', titles:'2.’lik (1934, 1962 - Çekoslavakya)', stadium:'Eden Arena', clubs:['Slavia Prag (1892)','Sparta Prag (1893)'], fact:'Antonín Panenka, 1976 Avrupa Şampiyonası finalinde tarihe geçen aşırtma penaltı vuruşunu yaptı.' },
+  { id:'HU', name:'Macaristan', flag:'🇭🇺', continent:'Avrupa', coords:[19.5, 47.1], city:'Budapeşte', titles:'2.’lik (1938, 1954)', stadium:'Puskás Aréna', clubs:['Ferencváros (1899)','MTK (1888)'], fact:'Ferenc Puskás liderliğindeki "Altın Takım", 1950’lerde 31 maç üst üste yenilmedi.' },
+  { id:'CO', name:'Kolombiya', flag:'🇨🇴', continent:'Güney Amerika', coords:[-74.3, 4.5], city:'Bogotá', titles:'Çeyrek Final (2014)', stadium:'Estadio Metropolitano', clubs:['Millonarios (1946)','Atlético Nacional (1947)'], fact:'Kolombiya 2001 yılında Copa América şampiyonluğunu yenilgisiz kazandı.' },
+  { id:'CL', name:'Şili', flag:'🇨🇱', continent:'Güney Amerika', coords:[-71.5, -35.6], city:'Santiago', titles:'3.’lük (1962)', stadium:'Estadio Nacional', clubs:['Colo-Colo (1925)','Universidad de Chile (1927)'], fact:'Şili, 2015 ve 2016 yıllarında üst üste iki Copa América kupası kazandı.' },
+  { id:'PE', name:'Peru', flag:'🇵🇪', continent:'Güney Amerika', coords:[-75.0, -9.2], city:'Lima', titles:'Çeyrek Final (1970, 1978)', stadium:'Estadio Nacional del Perú', clubs:['Alianza Lima (1901)','Universitario (1924)'], fact:'Peru, beyaz formadaki kırmızı çapraz şeritli ikonik tasarımıyla dünya futbolunda tanınır.' },
+  { id:'MX', name:'Meksika', flag:'🇲🇽', continent:'Kuzey Amerika', coords:[-102.5, 23.6], city:'Mexico City', titles:'Çeyrek Final (1970, 1986)', stadium:'Estadio Azteca', clubs:['Chivas (1906)','Club América (1916)'], fact:'Estadio Azteca, 1970 ve 1986 finalleri dahil iki Dünya Kupası finaline ev sahipliği yapan ilk stadyumdur.' },
+  { id:'US', name:'ABD', flag:'🇺🇸', continent:'Kuzey Amerika', coords:[-98.5, 39.8], city:'New York / Los Angeles', titles:'3.’lük (1930)', stadium:'MetLife / Rose Bowl', clubs:['LA Galaxy (1994)','D.C. United (1994)'], fact:'ABD, 1994 Dünya Kupası’na ev sahipliği yaptı ve 2026 turnuvasının ortak ev sahiplerindendir.' },
+  { id:'CA', name:'Kanada', flag:'🇨🇦', continent:'Kuzey Amerika', coords:[-106.3, 56.1], city:'Toronto / Vancouver', titles:'Grup Aşaması (1986, 2022)', stadium:'BMO Field', clubs:['Toronto FC (2005)','CF Montréal (1992)'], fact:'Kanada, 2026 Dünya Kupası’nın üç ortak ev sahibi ülkesinden biridir.' },
+  { id:'MA', name:'Fas', flag:'🇲🇦', continent:'Afrika', coords:[-7.1, 31.8], city:'Kazablanka / Rabat', titles:'4.’lük (2022)', stadium:'Stade Mohammed V', clubs:['Wydad Casablanca (1937)','Raja Casablanca (1949)'], fact:'Fas, 2022 Dünya Kupası’nda yarı finale çıkan ilk Afrika ve Arap ülkesi oldu.' },
+  { id:'EG', name:'Mısır', flag:'🇪🇬', continent:'Afrika', coords:[30.8, 26.8], city:'Kahire', titles:'7 Afrika Kupası Şampiyonluğu', stadium:'Kahire Uluslararası Stadyumu', clubs:['Al Ahly (1907)','Zamalek (1911)'], fact:'Mısır, 7 kezle Afrika Uluslar Kupası’nı en çok kazanan ülkedir.' },
+  { id:'NG', name:'Nijerya', flag:'🇳🇬', continent:'Afrika', coords:[8.6, 9.1], city:'Lagos / Abuja', titles:'3 Afrika Kupası', stadium:'Abuja Ulusal Stadyumu', clubs:['Enyimba (1976)'], fact:'Nijerya, 1996 Atlanta Olimpiyatları’nda futbol altın madalyası kazanan ilk Afrika ülkesi oldu.' },
+  { id:'CM', name:'Kamerun', flag:'🇨🇲', continent:'Afrika', coords:[12.3, 7.3], city:'Yaoundé', titles:'5 Afrika Kupası', stadium:'Olembe Stadyumu', clubs:['Canon Yaoundé (1930)'], fact:'Kamerun, 1990 Dünya Kupası’nda çeyrek finale yükselen ilk Afrika ülkesi oldu.' },
+  { id:'SN', name:'Senegal', flag:'🇸🇳', continent:'Afrika', coords:[-14.5, 14.5], city:'Dakar', titles:'Afrika Kupası (2021)', stadium:'Stade Abdoulaye Wade', clubs:['ASC Diaraf (1933)'], fact:'Senegal, 2002 Dünya Kupası açılış maçında son şampiyon Fransa’yı 1-0 mağlup ederek tarih yazdı.' },
+  { id:'GH', name:'Gana', flag:'🇬🇭', continent:'Afrika', coords:[-1.0, 7.9], city:'Akra', titles:'4 Afrika Kupası', stadium:'Accra Sports Stadium', clubs:['Hearts of Oak (1911)','Asante Kotoko (1935)'], fact:'Gana, 2010 Dünya Kupası’nda çeyrek finale yükselerek turnuvanın en akılda kalıcı hikayelerinden birini yazdı.' },
+  { id:'JP', name:'Japonya', flag:'🇯🇵', continent:'Asya', coords:[138.2, 36.2], city:'Tokyo / Yokohama', titles:'4 Asya Kupası', stadium:'Nissan Stadyumu', clubs:['Urawa Reds (1950)','Kashima Antlers (1947)'], fact:'Japonya, 2002 Dünya Kupası’na Güney Kore ile birlikte ev sahipliği yaptı ve 4 kez Asya Kupası’nı kazandı.' },
+  { id:'KR', name:'Güney Kore', flag:'🇰🇷', continent:'Asya', coords:[127.7, 35.9], city:'Seul', titles:'4.’lük (2002)', stadium:'Seul Dünya Kupası Stadyumu', clubs:['FC Seoul (1983)','Ulsan HD (1983)'], fact:'Güney Kore, 2002’de yarı finale çıkan ilk Asya ülkesi oldu.' },
+  { id:'SA', name:'Suudi Arabistan', flag:'🇸🇦', continent:'Asya', coords:[45.1, 23.9], city:'Riyad / Cidde', titles:'3 Asya Kupası', stadium:'King Fahd Stadyumu', clubs:['Al-Hilal (1957)','Al-Nassr (1955)'], fact:'Suudi Arabistan 2022 Dünya Kupası’nda şampiyon olacak Arjantin’i grup maçında 2-1 yendi.' },
+  { id:'IR', name:'İran', flag:'🇮🇷', continent:'Asya', coords:[53.6, 32.4], city:'Tahran', titles:'3 Asya Kupası', stadium:'Azadi Stadyumu', clubs:['Persepolis (1963)','Esteghlal (1945)'], fact:'Tahran’daki Azadi Stadyumu, Asya’nın en yüksek kapasiteli tarihi futbol stadyumlarından biridir.' }
+];
+
+// ===================== GERÇEK QUIZ SORULARI (20 SORU) =====================
+const QUIZ_QUESTIONS = [
+  { cat:'Dünya Kupası Tarihi', visual:'🏆', q:'İlk FIFA Dünya Kupası 1930 yılında hangi ülkede düzenlendi?', opts:['Brezilya','Uruguay','İtalya','İngiltere'], ans:1 },
+  { cat:'Kuruluş Yılları', visual:'📜', q:'Modern futbolun kuralları ilk kez 1863 yılında hangi şehirde yazıldı?', opts:['Londra','Paris','Madrid','Buenos Aires'], ans:0 },
+  { cat:'Rekorlar', visual:'⭐', q:'FIFA Dünya Kupası’nı 5 kez kazanarak rekor kıran ülke hangisidir?', opts:['Almanya','İtalya','Brezilya','Arjantin'], ans:2 },
+  { cat:'Türkiye Tarihi', visual:'🇹🇷', q:'Türkiye Milli Takımı Dünya Kupası’nda kaçıncı olarak tarihinin en büyük başarısını elde etti?', opts:['2.’lik (1998)','3.’lük (2002)','4.’lük (2006)','Çeyrek Final (1994)'], ans:1 },
+  { cat:'Stadyum İkonu', visual:'🏟️', q:'Hem 1970 hem 1986 Dünya Kupası finallerine ev sahipliği yapan efsane stadyum hangisidir?', opts:['Maracanã','Wembley','Estadio Azteca','San Siro'], ans:2 },
+  { cat:'Afrika Tarihi', visual:'🦁', q:'2022 Dünya Kupası’nda yarı finale yükselen ilk Afrika ülkesi hangisidir?', opts:['Senegal','Nijerya','Kamerun','Fas'], ans:3 },
+  { cat:'Efsane Kaleci', visual:'🧤', q:'Tarihte Ballon d’Or (Altın Top) ödülünü kazanan tek kaleci kimdir?', opts:['Gianluigi Buffon','Lev Yaşin','Manuel Neuer','Iker Casillas'], ans:1 },
+  { cat:'Taktik Devrimi', visual:'🔄', q:'1970’lerde "Total Futbol" anlayışını dünyaya tanıtan kulüp hangisidir?', opts:['Ajax','Real Madrid','Juventus','Bayern Münih'], ans:0 },
+  { cat:'Avrupa Şampiyonası', visual:'🇬🇷', q:'EURO 2004’ü kazanarak büyük sürpriz yapan ülke hangisidir?', opts:['Portekiz','Danimarka','Yunanistan','Hırvatistan'], ans:2 },
+  { cat:'Afrika Kupası', visual:'👑', q:'7 şampiyonlukla Afrika Uluslar Kupası’nı en çok kazanan ülke hangisidir?', opts:['Mısır','Kamerun','Gana','Nijerya'], ans:0 },
+  { cat:'Kulüp Tarihi', visual:'⚽', q:'Türkiye’de 1903 yılında kurulan köklü spor kulübü hangisidir?', opts:['Galatasaray','Fenerbahçe','Beşiktaş','Trabzonspor'], ans:2 },
+  { cat:'Asya Tarihi', visual:'🇯🇵', q:'2002 Dünya Kupası’na Güney Kore ile birlikte ortak ev sahipliği yapan ülke hangisidir?', opts:['Çin','Japonya','Katar','Avustralya'], ans:1 },
+  { cat:'Rekor Gol', visual:'⏱️', q:'2002 Dünya Kupası’nda 11. saniyede atılan en hızlı gol hangi ülkenin oyuncusuna aittir?', opts:['Brezilya','Almanya','Türkiye','Güney Kore'], ans:2 },
+  { cat:'Güney Amerika', visual:'🇦🇷', q:'Arjantin’in 2022 Dünya Kupası zaferi, tarihindeki kaçıncı şampiyonluğuydu?', opts:['2.','3.','4.','5.'], ans:1 },
+  { cat:'Avrupa Şampiyonası', visual:'🇩🇰', q:'1992’de turnuvaya son anda davet edilip Avrupa Şampiyonu olan ülke hangisidir?', opts:['İsveç','Norveç','Danimarka','Hollanda'], ans:2 },
+  { cat:'Kurum Merkezleri', visual:'🌐', q:'FIFA’nın genel merkezi hangi ülkede bulunmaktadır?', opts:['Fransa','İngiltere','İsviçre','İtalya'], ans:2 },
+  { cat:'Final Tarihi', visual:'🎯', q:'1976 Avrupa Şampiyonası finalinde aşırtma penaltısıyla ünlenen oyuncu kimdir?', opts:['Antonín Panenka','Ferenc Puskás','Johan Cruijff','Michel Platini'], ans:0 },
+  { cat:'Kulüp Tarihi', visual:'🔵', q:'Real Madrid hangi yılda kurulmuştur?', opts:['1892','1899','1902','1908'], ans:2 },
+  { cat:'Brezilya İkonu', visual:'🏟️', q:'Rio de Janeiro’daki dünyaca ünlü stadyumun adı nedir?', opts:['La Bombonera','Maracanã','Camp Nou','Allianz Arena'], ans:1 },
+  { cat:'Asya Futbolu', visual:'🔥', q:'2022 Dünya Kupası’nda grup aşamasında Arjantin’i 2-1 mağlup eden ülke hangisidir?', opts:['Japonya','İran','Suudi Arabistan','Katar'], ans:2 }
+];
+
+// ===================== ZAMAN TÜNELİ (GERÇEK OLAYLAR) =====================
+const TIMELINE_EVENTS = [
+  { year:'1863', title:'Modern Futbol Doğdu', icon:'📜', desc:'Londra’da İngiltere Futbol Federasyonu (FA) kuruldu ve ilk resmi oyun kuralları yazıldı.' },
+  { year:'1904', title:'FIFA Kuruldu', icon:'🌐', desc:'Uluslararası Futbol Federasyonları Birliği (FIFA) Paris’te kuruldu.' },
+  { year:'1930', title:'İlk Dünya Kupası', icon:'🏆', desc:'Uruguay’da düzenlenen ilk Dünya Kupası’nı ev sahibi Uruguay kazandı.' },
+  { year:'1950', title:'Maracanazo', icon:'🏟️', desc:'Uruguay, Rio de Janeiro’daki Maracanã’da Brezilya’yı 2-1 yenerek ikinci kez şampiyon oldu.' },
+  { year:'1955', title:'Avrupa Şampiyon Kulüpler Kupası', icon:'⭐', desc:'Bugünkü UEFA Şampiyonlar Ligi’nin temeli olan turnuva başlatıldı.' },
+  { year:'1958', title:'17 Yaşındaki Pelé', icon:'👑', desc:'Brezilya, İsveç’te düzenlenen turnuvada ilk Dünya Kupası’nı 17 yaşındaki Pelé ile kazandı.' },
+  { year:'1966', title:'İngiltere’nin Zaferi', icon:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', desc:'İngiltere, Wembley’de oynanan finali kazanarak ilk ve tek Dünya Kupası’nı aldı.' },
+  { year:'1970', title:'Renkli Yayın & Brezilya', icon:'📺', desc:'Dünya Kupası ilk kez renkli televizyondan yayınlandı ve Brezilya 3. şampiyonluğunu aldı.' },
+  { year:'1974', title:'Total Futbol Dönemi', icon:'🔄', desc:'Johan Cruijff liderliğindeki Hollanda, futbol taktiklerini kökten değiştirdi.' },
+  { year:'1986', title:'Maradona’nın Turnuvası', icon:'🇦🇷', desc:'Diego Maradona, Meksika’da Arjantin’i ikinci Dünya Kupası zaferine taşıdı.' },
+  { year:'1992', title:'Şampiyonlar Ligi & Danimarka', icon:'✨', desc:'UEFA Şampiyonlar Ligi formatı başladı; Danimarka EURO 1992’yi kazandı.' },
+  { year:'2002', title:'Türkiye Dünya 3.’sü', icon:'🇹🇷', desc:'Güney Kore ve Japonya’daki turnuvada Türkiye bronz madalya kazandı.' },
+  { year:'2010', title:'İspanya’nın Tiki-Taka Çağı', icon:'🇪🇸', desc:'İspanya, Güney Afrika’da ilk Dünya Kupası şampiyonluğunu kazandı.' },
+  { year:'2022', title:'Messi ve Fas’ın Tarihi Başarısı', icon:'🌍', desc:'Katar’da Arjantin 3. kez şampiyon oldu; Fas yarı finale çıkan ilk Afrika ülkesi oldu.' }
+];
+
+// ===================== 3D KART ALBÜMÜ =====================
+const ALBUM_CARDS = [
+  { id:'c1', name:'Pelé', nation:'Brezilya 🇧🇷', era:'1956–1977', role:'Forvet', icon:'👑', info:'3 kez FIFA Dünya Kupası kazanan tarihteki tek futbolcudur (1958, 1962, 1970).' },
+  { id:'c2', name:'Diego Maradona', nation:'Arjantin 🇦🇷', era:'1976–1997', role:'On Numara', icon:'✨', info:'1986 Dünya Kupası’nı tek başına sırtlayan performansıyla futbol tarihine geçti.' },
+  { id:'c3', name:'Johan Cruijff', nation:'Hollanda 🇳🇱', era:'1964–1984', role:'Oyun Kurucu', icon:'🔄', info:'Total Futbol felsefesinin hem sahada hem de teknik direktör olarak öncüsüdür.' },
+  { id:'c4', name:'Lev Yaşin', nation:'SSCB 🇷🇺', era:'1950–1970', role:'Kaleci', icon:'🧤', info:'Ballon d’Or ödülünü kazanan tarihteki tek kalecidir (1963).' },
+  { id:'c5', name:'Lionel Messi', nation:'Arjantin 🇦🇷', era:'2004–Günümüz', role:'Forvet', icon:'🏆', info:'2022’de Arjantin ile Dünya Kupası’nı kazanarak en çok Ballon d’Or kazanan oyuncu oldu.' },
+  { id:'c6', name:'Cristiano Ronaldo', nation:'Portekiz 🇵🇹', era:'2002–Günümüz', role:'Forvet', icon:'⚡', info:'Milli takımlar ve Şampiyonlar Ligi tarihinin en golcü oyuncusudur.' },
+  { id:'c7', name:'Zinedine Zidane', nation:'Fransa 🇫🇷', era:'1989–2006', role:'Orta Saha', icon:'🎯', info:'1998 Dünya Kupası finalinde attığı iki golle Fransa’ya ilk kupasını getirdi.' },
+  { id:'c8', name:'Ferenc Puskás', nation:'Macaristan 🇭🇺', era:'1943–1966', role:'Forvet', icon:'🔥', info:'Altın Takım’ın efsane kaptanı; FIFA yılın golü ödülü onun adını taşır.' }
+];
+
+// ===================== D3 GERÇEK DÜNYA HARİTASI =====================
+let selectedContinent = 'Tümü';
+let selectedCountry = COUNTRIES[0];
+let mapSvg, mapG, projection;
+
+async function initWorldMap() {
+  const container = document.getElementById('map-container');
+  const width = 920;
+  const height = 470;
+  projection = d3.geoNaturalEarth1().scale(170).translate([width / 2, height / 2 + 16]);
+  const path = d3.geoPath(projection);
+
+  try {
+    const world = await d3.json('https://unpkg.com/world-atlas@2/countries-110m.json');
+    document.getElementById('map-loading')?.remove();
+    mapSvg = d3.select('#map-container')
+      .append('svg')
+      .attr('viewBox', `0 0 ${width} ${height}`);
+
+    mapG = mapSvg.append('g');
+    const countriesGeo = topojson.feature(world, world.objects.countries).features;
+    mapG.selectAll('path')
+      .data(countriesGeo)
+      .enter()
+      .append('path')
+      .attr('class', 'country-land')
+      .attr('d', path);
+
+    const zoom = d3.zoom().scaleExtent([1, 6]).on('zoom', (e) => {
+      mapG.attr('transform', e.transform);
+    });
+    mapSvg.call(zoom);
+    renderMapPins();
+  } catch (err) {
+    container.innerHTML = '<div class="p-8 text-center text-sm text-[var(--muted)]">Harita verisi yüklenemedi (internet bağlantısı gereklidir). Aşağıdaki ülke listesinden seçim yapabilirsiniz.</div>';
+  }
+}
+
+function renderMapPins() {
+  if (!mapG) return;
+  mapG.selectAll('.map-pin').remove();
+  const list = COUNTRIES.filter(c => selectedContinent === 'Tümü' || c.continent === selectedContinent);
+
+  const pins = mapG.selectAll('.map-pin')
+    .data(list)
+    .enter()
+    .append('g')
+    .attr('class', 'map-pin')
+    .attr('transform', d => {
+      const p = projection(d.coords);
+      return p ? `translate(${p[0]},${p[1]})` : 'translate(-100,-100)';
+    })
+    .on('click', (e, d) => {
+      e.stopPropagation();
+      selectCountry(d.id, true);
+    });
+
+  pins.append('circle')
+    .attr('class', d => d.id === 'TR' ? 'pin-pulse' : '')
+    .attr('r', d => d.id === 'TR' ? 9 : 6)
+    .attr('fill', d => d.id === 'TR' ? '#d9252a' : (appState.discovered.includes(d.id) ? '#16c772' : '#f5b700'))
+    .attr('opacity', d => d.id === 'TR' ? 0.55 : 0.25);
+
+  pins.append('circle')
+    .attr('class', 'pin-core')
+    .attr('r', d => d.id === selectedCountry.id ? 6.5 : (d.id === 'TR' ? 5.5 : 4.2))
+    .attr('fill', d => d.id === 'TR' ? '#d9252a' : (appState.discovered.includes(d.id) ? '#16c772' : '#f5b700'))
+    .attr('stroke', '#07110d')
+    .attr('stroke-width', 1.4);
+
+  pins.append('title').text(d => `${d.name} (${d.city})`);
+}
+
+function selectCountry(id, shouldSpeak = false) {
+  const c = COUNTRIES.find(x => x.id === id);
+  if (!c) return;
+  selectedCountry = c;
+
+  if (!appState.discovered.includes(id)) {
+    appState.discovered.push(id);
+    appState.xp += 10;
+    saveState();
+    updateStatsUI();
+  }
+
+  document.getElementById('cd-continent').textContent = c.continent;
+  document.getElementById('cd-name').textContent = c.name;
+  document.getElementById('cd-flag').textContent = c.flag;
+  document.getElementById('cd-city').textContent = c.city;
+  document.getElementById('cd-titles').textContent = c.titles;
+  document.getElementById('cd-stadium').textContent = c.stadium;
+  document.getElementById('cd-fact').textContent = c.fact;
+
+  const clubsEl = document.getElementById('cd-clubs');
+  clubsEl.innerHTML = c.clubs.map(cl =>
+    `<span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 border border-white/10 text-emerald-100">${cl}</span>`
+  ).join('');
+
+  renderMapPins();
+  renderCountryGrid();
+  if (shouldSpeak) speakSelectedCountry();
+}
+
+function speakSelectedCountry() {
+  const c = selectedCountry;
+  speakText(`${c.name}. ${c.continent} kıtasında. Önemli stadyumu ${c.stadium}. ${c.fact}`);
+}
+
+function setContinent(cont) {
+  selectedContinent = cont;
+  document.querySelectorAll('.continent-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.cont === cont);
+  });
+  renderMapPins();
+  renderCountryGrid();
+}
+
+function renderCountryGrid() {
+  const q = (document.getElementById('country-search').value || '').toLowerCase().trim();
+  const grid = document.getElementById('country-grid');
+  const filtered = COUNTRIES.filter(c => {
+    const matchCont = selectedContinent === 'Tümü' || c.continent === selectedContinent;
+    const matchSearch = !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.city.toLowerCase().includes(q) ||
+      c.clubs.some(cl => cl.toLowerCase().includes(q));
+    return matchCont && matchSearch;
+  });
+
+  grid.innerHTML = filtered.map(c => {
+    const isSel = c.id === selectedCountry.id;
+    const isDisc = appState.discovered.includes(c.id);
+    return `<button onclick="selectCountry('${c.id}', false)" class="px-2.5 py-2 rounded-xl text-left text-xs border transition ${isSel ? 'bg-emerald-500/25 border-[var(--gold)] text-white' : (isDisc ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-100' : 'bg-white/5 border-white/10 text-[var(--muted)] hover:border-emerald-400/40')}">
+      <div class="font-bold truncate">${c.flag} ${c.name}</div>
+    </button>`;
+  }).join('');
+}
+
+// ===================== GÖRSEL QUIZ MOTORU (SONUÇ EKRANI DÜZELTİLDİ) =====================
+let quizIdx = 0;
+let quizCorrect = 0;
+let quizWrong = 0;
+let quizStreak = 0;
+let quizBestStreak = 0;
+let quizTimeLeft = 60;
+let quizTimerId = null;
+let quizLocked = false;
+let quizHistory = [];
+let quizShuffled = [];
+let jokerVarUsed = false;
+let jokerTimeUsed = false;
+
+function startQuiz() {
+  clearInterval(quizTimerId);
+  quizShuffled = [...QUIZ_QUESTIONS].sort(() => Math.random() - 0.5);
+  quizIdx = 0;
+  quizCorrect = 0;
+  quizWrong = 0;
+  quizStreak = 0;
+  quizBestStreak = 0;
+  quizTimeLeft = 60;
+  quizHistory = [];
+  jokerVarUsed = false;
+  jokerTimeUsed = false;
+
+  document.getElementById('quiz-start').classList.add('hidden');
+  document.getElementById('quiz-results').classList.add('hidden');
+  document.getElementById('quiz-active').classList.remove('hidden');
+
+  document.getElementById('btn-joker-var').disabled = false;
+  document.getElementById('btn-joker-var').classList.remove('opacity-40');
+  document.getElementById('btn-joker-time').disabled = false;
+  document.getElementById('btn-joker-time').classList.remove('opacity-40');
+
+  updateQuizHUD();
+  renderQuestion();
+
+  quizTimerId = setInterval(() => {
+    quizTimeLeft--;
+    updateQuizHUD();
+    if (quizTimeLeft <= 0) {
+      endQuiz();
+    }
+  }, 1000);
+}
+
+function updateQuizHUD() {
+  document.getElementById('quiz-progress').textContent = `Soru ${Math.min(quizIdx + 1, quizShuffled.length)} / ${quizShuffled.length}`;
+  document.getElementById('quiz-score-live').textContent = `Doğru: ${quizCorrect}`;
+  document.getElementById('quiz-streak-live').textContent = `Seri: ${quizStreak}`;
+  document.getElementById('quiz-timer').textContent = `${Math.max(0, quizTimeLeft)}s`;
+  const pct = Math.max(0, Math.min(100, (quizTimeLeft / 60) * 100));
+  document.getElementById('quiz-timer-bar').style.width = `${pct}%`;
+}
+
+function renderQuestion() {
+  if (quizIdx >= quizShuffled.length) {
+    endQuiz();
+    return;
+  }
+  quizLocked = false;
+  const item = quizShuffled[quizIdx];
+  document.getElementById('quiz-category').textContent = item.cat;
+  document.getElementById('quiz-visual').textContent = item.visual;
+  document.getElementById('quiz-question').textContent = item.q;
+  document.getElementById('quiz-feedback').classList.add('hidden');
+  document.getElementById('btn-next-q').classList.add('hidden');
+
+  const optsEl = document.getElementById('quiz-options');
+  optsEl.innerHTML = item.opts.map((opt, idx) =>
+    `<button data-opt="${idx}" onclick="answerQuestion(${idx})" class="quiz-opt text-left px-4 py-3.5 rounded-xl font-semibold text-sm bg-white/5 hover:bg-white/10 border border-[var(--border)] transition">
+      <span class="inline-block w-6 text-[var(--gold)] font-bold">${['A','B','C','D'][idx]})</span> ${opt}
+    </button>`
+  ).join('');
+}
+
+function speakCurrentQuestion() {
+  const item = quizShuffled[quizIdx];
+  if (item) speakText(item.q);
+}
+
+function answerQuestion(choice) {
+  if (quizLocked) return;
+  quizLocked = true;
+  const item = quizShuffled[quizIdx];
+  const isCorrect = choice === item.ans;
+  const btns = document.querySelectorAll('.quiz-opt');
+
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === item.ans) {
+      btn.classList.add('bg-emerald-500/25', 'border-emerald-400', 'text-emerald-200');
+    } else if (i === choice && !isCorrect) {
+      btn.classList.add('bg-red-500/25', 'border-red-400', 'text-red-200');
+    }
+  });
+
+  const fb = document.getElementById('quiz-feedback');
+  fb.classList.remove('hidden', 'bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200', 'bg-red-500/15', 'border-red-400/40', 'text-red-200');
+
+  if (isCorrect) {
+    quizCorrect++;
+    quizStreak++;
+    if (quizStreak > quizBestStreak) quizBestStreak = quizStreak;
+    fb.classList.add('bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
+    fb.textContent = `✓ Doğru cevap! (+15 XP)`;
+  } else {
+    quizWrong++;
+    quizStreak = 0;
+    fb.classList.add('bg-red-500/15', 'border-red-400/40', 'text-red-200');
+    fb.textContent = `✕ Yanlış. Doğru cevap: ${item.opts[item.ans]}`;
+  }
+
+  quizHistory.push({
+    q: item.q,
+    given: item.opts[choice],
+    correct: item.opts[item.ans],
+    ok: isCorrect
+  });
+
+  updateQuizHUD();
+  const nextBtn = document.getElementById('btn-next-q');
+  nextBtn.classList.remove('hidden');
+  nextBtn.textContent = quizIdx + 1 >= quizShuffled.length ? 'Sonuçları Gör →' : 'Sonraki Soru →';
+}
+
+function nextQuestion() {
+  quizIdx++;
+  if (quizIdx >= quizShuffled.length) {
+    endQuiz();
+  } else {
+    updateQuizHUD();
+    renderQuestion();
+  }
+}
+
+function useJokerVAR() {
+  if (jokerVarUsed || quizLocked) return;
+  jokerVarUsed = true;
+  const item = quizShuffled[quizIdx];
+  const wrongIndices = [0,1,2,3].filter(i => i !== item.ans).sort(() => Math.random() - 0.5).slice(0, 2);
+  wrongIndices.forEach(idx => {
+    const b = document.querySelector(`.quiz-opt[data-opt="${idx}"]`);
+    if (b) { b.disabled = true; b.classList.add('opacity-25', 'line-through'); }
+  });
+  const jb = document.getElementById('btn-joker-var');
+  jb.disabled = true;
+  jb.classList.add('opacity-40');
+}
+
+function useJokerTime() {
+  if (jokerTimeUsed) return;
+  jokerTimeUsed = true;
+  quizTimeLeft += 10;
+  updateQuizHUD();
+  const jb = document.getElementById('btn-joker-time');
+  jb.disabled = true;
+  jb.classList.add('opacity-40');
+}
+
+function endQuiz() {
+  clearInterval(quizTimerId);
+  quizTimerId = null;
+
+  const totalAnswered = quizCorrect + quizWrong;
+  const accuracy = totalAnswered > 0 ? Math.round((quizCorrect / totalAnswered) * 100) : 0;
+  const earnedXP = quizCorrect * 15;
+
+  appState.xp += earnedXP;
+  saveState();
+  updateStatsUI();
+
+  document.getElementById('quiz-active').classList.add('hidden');
+  document.getElementById('quiz-start').classList.add('hidden');
+  document.getElementById('quiz-results').classList.remove('hidden');
+
+  document.getElementById('res-correct').textContent = quizCorrect;
+  document.getElementById('res-wrong').textContent = quizWrong;
+  document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+  document.getElementById('res-xp').textContent = `+${earnedXP}`;
+  document.getElementById('res-subtitle').textContent =
+    `Toplam ${totalAnswered} soru cevapladın • En uzun seri: ${quizBestStreak}`;
+
+  const histEl = document.getElementById('res-history');
+  if (quizHistory.length === 0) {
+    histEl.innerHTML = '<div class="text-[var(--muted)]">Henüz soru cevaplanmadı.</div>';
+  } else {
+    histEl.innerHTML = quizHistory.map((h, i) => `
+      <div class="p-2.5 rounded-xl border ${h.ok ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-red-500/10 border-red-500/25'}">
+        <div class="font-semibold text-white">${i+1}. ${h.q}</div>
+        <div class="mt-1 ${h.ok ? 'text-emerald-300' : 'text-red-300'}">
+          ${h.ok ? '✓ Doğru' : `✕ Senin cevabın: ${h.given} — Doğru: ${h.correct}`}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  speakText(`Quiz tamamlandı Servan Kadir BAL. ${quizCorrect} doğru, ${quizWrong} yanlış yaptın. Başarı oranın yüzde ${accuracy}. ${earnedXP} deneyim puanı kazandın.`);
+}
+
+// ===================== ZAMAN TÜNELİ =====================
+function renderTimeline() {
+  const track = document.getElementById('timeline-track');
+  track.innerHTML = TIMELINE_EVENTS.map(ev => `
+    <div class="card-panel rounded-2xl p-5 w-72 flex flex-col justify-between border border-[var(--border)]">
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="px-2.5 py-1 rounded-lg bg-[var(--gold)] text-[#04110b] font-bold text-xs">${ev.year}</span>
+          <span class="text-2xl">${ev.icon}</span>
+        </div>
+        <h3 class="font-bold text-white text-base mb-1.5">${ev.title}</h3>
+        <p class="text-xs text-[var(--muted)] leading-relaxed">${ev.desc}</p>
+      </div>
+      <button onclick="speakText('${ev.year}, ${ev.title}. ${ev.desc.replace(/'/g, '')}')" class="mt-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/10">
+        🔊 Dinle
+      </button>
+    </div>
+  `).join('');
+}
+
+// ===================== KART ALBÜMÜ =====================
+function renderAlbum() {
+  const grid = document.getElementById('album-grid');
+  grid.innerHTML = ALBUM_CARDS.map(card => {
+    const unlocked = appState.unlockedCards.includes(card.id);
+    if (!unlocked) {
+      return `<div class="rounded-2xl h-[250px] p-5 border border-dashed border-[var(--border)] bg-white/[0.03] flex flex-col items-center justify-center text-center">
+        <div class="text-4xl mb-2">🔒</div>
+        <div class="font-bold text-white text-sm">Kilitli Efsane Kart</div>
+        <div class="text-xs text-[var(--muted)] mt-1">50 XP ile paket aç</div>
+      </div>`;
+    }
+    return `<div class="flip-scene">
+      <div class="flip-card" onclick="this.classList.toggle('is-flipped')">
+        <div class="flip-face bg-gradient-to-br from-[#123326] via-[#0d1f18] to-[#341114] flex flex-col items-center justify-center text-center">
+          <div class="text-5xl mb-3">${card.icon}</div>
+          <div class="font-display font-bold text-lg text-white">${card.name}</div>
+          <div class="text-xs text-[var(--gold)] font-semibold mt-1">${card.nation}</div>
+          <div class="text-[11px] text-[var(--muted)] mt-2">${card.role} • ${card.era}</div>
+          <div class="text-[10px] text-emerald-300 mt-4">Bilgi için tıkla ↻</div>
+        </div>
+        <div class="flip-face flip-back bg-[#0c1c16] flex flex-col justify-between text-center">
+          <div class="text-xs font-bold uppercase text-[var(--gold)]">${card.name}</div>
+          <p class="text-sm text-[#e2ece6] leading-relaxed">${card.info}</p>
+          <button onclick="event.stopPropagation(); speakText('${card.name}. ${card.info.replace(/'/g, '')}')" class="py-2 rounded-xl text-xs font-bold bg-[var(--green)] text-[#04110b]">
+            🔊 Dinle
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function unlockRandomCard() {
+  const locked = ALBUM_CARDS.filter(c => !appState.unlockedCards.includes(c.id));
+  if (locked.length === 0) {
+    alert('Tüm efsane kartları açtın! Tebrikler Servan Kadir BAL.');
+    return;
+  }
+  if (appState.xp < 50) {
+    alert('Kart paketi açmak için en az 50 XP gerekli. Haritadan ülke keşfederek veya quiz çözerek XP kazanabilirsin.');
+    return;
+  }
+  const picked = locked[Math.floor(Math.random() * locked.length)];
+  appState.xp -= 50;
+  appState.unlockedCards.push(picked.id);
+  saveState();
+  updateStatsUI();
+  renderAlbum();
+  speakText(`Tebrikler! ${picked.name} kartını açtın.`);
+}
+
+// ===================== SEKME VE BAŞLATMA =====================
+function switchTab(tab) {
+  ['atlas','quiz','timeline','album'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+  if (tab !== 'quiz' && quizTimerId) {
+    clearInterval(quizTimerId);
+    quizTimerId = null;
+  }
+}
+
+function startApp(withVoice) {
+  document.getElementById('welcome-overlay').classList.add('hidden');
+  appState.voiceEnabled = withVoice;
+  saveState();
+  updateStatsUI();
+  if (withVoice) {
+    speakText('Hoş geldin Servan Kadir BAL! Küresel Futbol Atlası hazır. Dünya haritasından ülkeleri keşfedebilir veya görsel quizi başlatabilirsin.');
+  }
+}
+
+function openSettings() { document.getElementById('settings-modal').classList.remove('hidden'); }
+function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
+function resetProgress() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+  location.reload();
+}
+
+// İlk Yükleme
+loadState();
+updateStatsUI();
+if (appState.customLogo) applyLogoSrc(appState.customLogo);
+renderCountryGrid();
+selectCountry('TR', false);
+renderTimeline();
+renderAlbum();
+initWorldMap();
+</script>
+</body>
+</html>
